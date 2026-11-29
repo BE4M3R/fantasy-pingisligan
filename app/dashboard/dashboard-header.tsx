@@ -10,6 +10,7 @@ import {
 import { updateTeamName } from "@/app/dashboard/actions";
 import { ChangeTeamNameDialog } from "@/app/dashboard/change-team-name-dialog";
 import { DeleteAccountForm } from "@/app/dashboard/delete-account-form";
+import { InstallAppButton } from "@/app/dashboard/install-app-button";
 import { SettingsMenu } from "@/app/dashboard/settings-menu";
 import { AnnouncementBell } from "@/app/dashboard/announcements/controller";
 import { getClaims, getMyTeam } from "@/lib/supabase/server";
@@ -226,6 +227,8 @@ export async function DashboardHeader() {
                   <p className="mt-1 truncate text-sm text-sky-100/55">
                     {team?.name ?? "Your fantasy team"}
                   </p>
+
+                  <InstallAppButton />
 
                   <ChangeTeamNameDialog
                     currentName={team?.name ?? "My team"}
