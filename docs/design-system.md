@@ -35,18 +35,18 @@ moments.
 ## Site icons and link previews
 
 Browser tabs and search results use `app/favicon.ico` (16–256px) and
-`public/branding/icon-96.png`. Apple home-screen bookmarks use
-`public/branding/apple-touch-icon.png` (180px). These square assets reuse
-`pingisligan-fantasy-mark-transparent-v2.png` with its transparent padding trimmed,
-contained at 94% of the icon's width/height on the `--pf-navy` background. Browser
-icons have transparent corners with a radius of 22% of the icon size. Apple icons
-keep an opaque background so the device can apply its own home-screen mask.
-Keep the mark readable at small sizes; use the full
-`pingisligan-fantasy-logo.png` for Open Graph and Twitter previews.
+`public/branding/icon-96.png`. These assets use
+`pingisligan-fantasy-mark-transparent-v2.png` with its transparent padding trimmed.
+The mark fits within 94% of the icon on `--pf-navy`, and the transparent corners
+have a radius of 22% of the icon size. The full
+`pingisligan-fantasy-logo.png` is used for Open Graph and Twitter previews.
+
+Apple Home Screen icons use `public/branding/apple-touch-icon.png` (180px).
 The install manifest uses `pwa-icon-192.png` and `pwa-icon-512.png` for standard
-app icons and `pwa-maskable-512.png` for launcher masks. These icons use the
-same mark on opaque navy. The maskable artwork sits inside a centered circle
-with a radius of 40% of the canvas so launchers can crop the outer background.
+app icons and `pwa-maskable-512.png` for launcher masks. On the Apple and standard
+manifest icons, the centered mark fits within 84% of the icon. On the maskable
+icon it fits within 67% and remains inside the 40% radius safe zone. The
+opaque `--pf-navy` background gives each launcher room to mask the outer edge.
 The shared document metadata supplies icons and fallback previews for both
 language roots. Public pages supply their own titles, descriptions and URLs.
 Keep icon URLs stable so search engines can refresh the same assets.

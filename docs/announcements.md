@@ -36,7 +36,8 @@ credentials in the application or run local scripts against production.
    possible: white margins embedded in the file cannot be removed by layout CSS.
    Dark logos should include a contrasting background in the uploaded file;
    transparent images sit on navy. The app does not infer logo colors or crop files.
-5. Optionally set both `cta_label` and `cta_url`. Use application paths such as
+5. Optionally set both `cta_label` and `cta_url` to show a centered button in
+   the popup and inbox detail. Use application paths such as
    `/dashboard/rules` for internal links so they follow the active origin in
    browsers and installed apps. Use HTTPS URLs for external links. Do not use
    protocol-relative URLs, credentials in URLs, whitespace or backslashes.
