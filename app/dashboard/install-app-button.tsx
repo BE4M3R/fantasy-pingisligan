@@ -1,0 +1,213 @@
+"use client";
+
+import Image from "next/image";
+import { useContext, useRef, useState } from "react";
+import { PwaInstallContext } from "@/app/pwa-install-provider";
+import { trackAnalyticsEvent } from "@/lib/analytics";
+import { useBodyScrollLock } from "./use-body-scroll-lock";
+
+const deviceOptionClassName =
+  "min-h-11 rounded-md border border-[var(--pf-brand-blue-border)] px-3 text-sm font-semibold aria-pressed:bg-[var(--pf-brand-blue-soft)] focus-visible:outline-2 focus-visible:outline-[var(--pf-brand-blue)]";
+
+export function InstallAppButton() {
+  const install = useContext(PwaInstallContext);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const prompting = useRef(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedPlatform, setSelectedPlatform] = useState<"ios" | "android">();
+  useBodyScrollLock(Boolean(install?.platform) && isOpen);
+
+  if (!install?.platform) return null;
+  const { platform, takeInstallPrompt } = install;
+  const guide = platform === "other-mobile" ? selectedPlatform : platform;
+
+  function openGuide() {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    titleRef.current?.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
+    setIsOpen(true);
+  }
+
+  async function installApp() {
+    if (prompting.current) return;
+    trackAnalyticsEvent("Install App Clicked");
+    const prompt = takeInstallPrompt();
+    if (!prompt) {
+      openGuide();
+      return;
+    }
+
+    prompting.current = true;
+    try {
+      await prompt.prompt();
+      await prompt.userChoice;
+      // A dismissed prompt is single-use. Leave the guide for the next tap.
+    } catch {
+      openGuide();
+    } finally {
+      prompting.current = false;
+    }
+  }
+
+  return (
+    <>
+      <section aria-label="App installation" className="mt-4 border-b border-[var(--pf-card-border)] pb-4">
+        <button
+          aria-haspopup="dialog"
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border-2 border-[var(--pf-brand-blue)] bg-[var(--pf-brand-blue-soft)] px-3 text-sm font-semibold text-[var(--pf-text)] transition hover:border-[var(--pf-brand-blue-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-brand-blue-hover)]"
+          onClick={installApp}
+          type="button"
+        >
+          <span className="flex items-center gap-2">
+            <svg
+              aria-hidden="true"
+              className="h-4 w-4 text-[var(--pf-brand-blue-hover)]"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+            >
+              <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" />
+            </svg>
+            Install app
+          </span>
+          <span aria-hidden="true" className="text-[var(--pf-brand-blue-hover)]">→</span>
+        </button>
+      </section>
+
+      <dialog
+        aria-labelledby="install-app-title"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-xl border border-[var(--pf-card-border)] bg-[var(--pf-navy)] p-0 text-[var(--pf-text)] shadow-2xl backdrop:bg-[var(--pf-navy-deep)]/80"
+        onClick={(event) => {
+          if (event.target === dialogRef.current) dialogRef.current.close();
+        }}
+        onClose={() => setIsOpen(false)}
+        ref={dialogRef}
+      >
+        <div className="p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <Image
+              alt=""
+              className="shrink-0 rounded-lg"
+              height={44}
+              src="/branding/apple-touch-icon.png"
+              width={44}
+            />
+            <h2 className="text-xl font-black outline-none" id="install-app-title" ref={titleRef} tabIndex={-1}>
+              Install app
+            </h2>
+          </div>
+
+          {platform === "other-mobile" && (
+            <div aria-label="Choose your device" className="mt-4 grid grid-cols-2 gap-2" role="group">
+              <button
+                aria-pressed={guide === "ios"}
+                className={deviceOptionClassName}
+                onClick={() => setSelectedPlatform("ios")}
+                type="button"
+              >
+                iPhone or iPad
+              </button>
+              <button
+                aria-pressed={guide === "android"}
+                className={deviceOptionClassName}
+                onClick={() => setSelectedPlatform("android")}
+                type="button"
+              >
+                Android
+              </button>
+            </div>
+          )}
+
+          {guide && (
+            <div className="mt-4 rounded-lg border border-[var(--pf-card-border)] bg-[var(--pf-navy-elevated)] p-4 text-sm leading-5">
+              <h3 className="font-bold">{guide === "ios" ? "On iPhone or iPad" : "On Android"}</h3>
+              {guide === "ios" ? (
+                <ol className="mt-2 list-decimal space-y-2 pl-5">
+                  <li>Open the website in <strong>Safari</strong>.</li>
+                  <li>
+                    Tap the{" "}
+                    <svg
+                      aria-label="Three-dot menu"
+                      className="inline size-4 align-text-bottom text-[var(--pf-text)]"
+                      fill="none"
+                      role="img"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <g fill="currentColor" stroke="none">
+                        <circle cx="7" cy="12" r="1.4" />
+                        <circle cx="12" cy="12" r="1.4" />
+                        <circle cx="17" cy="12" r="1.4" />
+                      </g>
+                    </svg>{" "}
+                    →{" "}
+                    <strong className="whitespace-nowrap">
+                      <svg
+                        aria-hidden="true"
+                        className="inline size-4 align-text-bottom"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="1.8"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2" />
+                      </svg>{" "}
+                      Share
+                    </strong>.
+                  </li>
+                  <li>
+                    Scroll down and tap{" "}
+                    <strong className="whitespace-nowrap">
+                      <svg
+                        aria-hidden="true"
+                        className="inline size-4 align-text-bottom"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeWidth="1.8"
+                        viewBox="0 0 24 24"
+                      >
+                        <rect height="18" rx="2" width="18" x="3" y="3" />
+                        <path d="M12 8v8M8 12h8" />
+                      </svg>{" "}
+                      Add to Home Screen
+                    </strong>.
+                  </li>
+                  <li>Turn on <strong>Open as Web App</strong>, then tap <strong>Add</strong>.</li>
+                </ol>
+              ) : (
+                <ol className="mt-2 list-decimal space-y-2 pl-5">
+                  <li>Open Pingisligan Fantasy in <strong>Chrome</strong>.</li>
+                  <li>
+                    Tap Chrome’s menu{" "}
+                    <span aria-hidden="true" className="font-bold text-[var(--pf-brand-blue-hover)]">⋮</span>{" "}
+                    and choose <strong>Add to Home screen</strong>.
+                  </li>
+                  <li>Tap <strong>Install app</strong>, then confirm.</li>
+                </ol>
+              )}
+            </div>
+          )}
+
+          <button
+            className="mt-4 min-h-11 w-full rounded-md bg-[var(--pf-brand-blue)] px-4 text-sm font-bold text-[var(--pf-navy-deep)] hover:bg-[var(--pf-brand-blue-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-brand-blue)]"
+            onClick={() => dialogRef.current?.close()}
+            type="button"
+          >
+            Done
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
