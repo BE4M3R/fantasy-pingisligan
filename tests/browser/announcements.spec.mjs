@@ -14,6 +14,16 @@ async function login(page, fixture) {
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
 
+async function expectCenteredCta(link) {
+  await expect(link).toBeVisible();
+  const offset = await link.evaluate((element) => {
+    const button = element.getBoundingClientRect();
+    const content = element.closest("article").getBoundingClientRect();
+    return Math.abs((button.left + button.right) / 2 - (content.left + content.right) / 2);
+  });
+  expect(offset).toBeLessThanOrEqual(1);
+}
+
 test("selected account previews draft announcement popup, artwork and inbox before publication", async ({ page }, testInfo) => {
   const f = await createFixture();
   const id = randomUUID();
@@ -45,6 +55,7 @@ test("selected account previews draft announcement popup, artwork and inbox befo
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       await page.setViewportSize(viewport);
       await expect(popup.getByRole("button", { name: "Close announcement", exact: true })).toBeInViewport({ ratio: 1 });
+      await expectCenteredCta(popup.getByRole("link", { name: "Read the rules", exact: true }));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`dashboard-announcement-preview-popup-${viewport.width}.png`) });
     }
@@ -58,6 +69,12 @@ test("selected account previews draft announcement popup, artwork and inbox befo
     await inbox.getByRole("button", { name: new RegExp(title) }).click();
     await expect(inbox.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await expect(inbox.getByAltText("Private announcement artwork", { exact: true })).toBeVisible();
+    const inboxCta = inbox.getByRole("link", { name: "Read the rules", exact: true });
+    await expectCenteredCta(inboxCta);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectCenteredCta(inboxCta);
+    await page.screenshot({ path: testInfo.outputPath("dashboard-announcement-inbox-cta-390.png") });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await inbox.getByRole("link", { name: "return home", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/overview\?source=announcement$/);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);

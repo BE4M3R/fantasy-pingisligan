@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/browser";
 import { announcementCategoryLabels, announcementFields, announcementPreview, type Announcement, type AnnouncementCandidate, type AnnouncementSummary } from "@/lib/announcements";
 import { useBodyScrollLock } from "@/app/dashboard/use-body-scroll-lock";
 import { usePageRefreshTask } from "@/app/page-refresh";
+import { PwaInstallContext } from "@/app/pwa-install-provider";
+import { isInstallGuideRequest } from "@/lib/pwa";
 import { recordAnnouncementInteraction } from "./actions";
 import { AnnouncementCategoryIcon } from "./category-icon";
 import { AnnouncementMetadata } from "./metadata";
@@ -45,6 +47,8 @@ export function Announcements({ children, ready }: {
 }) {
   const [supabase] = useState(createClient);
   const router = useRouter();
+  const installPlatform = useContext(PwaInstallContext)?.platform;
+  const [openingInstallGuide, startInstallGuideNavigation] = useTransition();
   const savingDismissal = useRef(false);
   const backdropPointerDown = useRef(false);
   const refreshing = useRef<Promise<AnnouncementSummary | undefined> | null>(null);
@@ -251,7 +255,10 @@ export function Announcements({ children, ready }: {
       if (dialog.open) dialog.close();
       return;
     }
-    if (checking || saving || document.visibilityState !== "visible") return;
+    if (checking || saving || openingInstallGuide || document.visibilityState !== "visible") return;
+    // Give a requested install guide a chance to open before continuing the popup queue.
+    const currentUrl = new URL(window.location.href);
+    if (installPlatform && isInstallGuideRequest(currentUrl.pathname, currentUrl.searchParams)) return;
     const blocker = document.querySelector('dialog[open]:not(#announcement-popup), [aria-modal="true"]:not(dialog)');
     if (blocker) {
       // Squad actions use a portal rather than a native dialog with a close event.
@@ -260,7 +267,17 @@ export function Announcements({ children, ready }: {
       return () => observer.disconnect();
     }
     if (!dialog.open) { dialog.showModal(); }
-  }, [queue, inboxOpen, ready, checking, saving, refresh]);
+  }, [queue, inboxOpen, ready, checking, saving, openingInstallGuide, installPlatform, refresh]);
+
+  function followInstallGuideLink(destination: string) {
+    if (!destination.startsWith("/")) return false;
+    const url = new URL(destination, window.location.href);
+    if (!isInstallGuideRequest(url.pathname, url.searchParams)) return false;
+
+    inbox.current?.close();
+    startInstallGuideNavigation(() => router.push(destination, { scroll: url.pathname !== window.location.pathname }));
+    return true;
+  }
 
   async function closePopupToBell() {
     const dialog = popup.current;
@@ -306,13 +323,19 @@ export function Announcements({ children, ready }: {
       if (next) setBellCue((previous) => ({ sequence: (previous?.sequence ?? 0) + 1, unread: next.unread_count }));
       // A successful save must advance even if refreshing the summary failed.
       setQueue((previous) => previous.filter((item) => item.id !== id));
-      if (destination) {
+      if (destination && !followInstallGuideLink(destination)) {
         if (destination.startsWith("/")) router.push(destination);
         else window.location.assign(destination);
       }
     }
     savingDismissal.current = false;
     setSaving(false);
+  }
+
+  function followAnnouncementLink(destination: string) {
+    if (inboxOpen) return followInstallGuideLink(destination);
+    void dismiss(destination);
+    return true;
   }
 
   function openInbox(anchor: HTMLButtonElement) {
@@ -335,7 +358,7 @@ export function Announcements({ children, ready }: {
   const detail = <>
     {loading || (!visibleContent && !detailError) ? <p className="py-8 text-sm text-[var(--pf-text-muted)]" role="status">Loading announcement…</p> : null}
     {detailError ? <div className="space-y-3 py-6"><p role="alert">Announcement could not be loaded.</p><button className={secondaryClass} onClick={() => setRetry((value) => value + 1)} type="button">Retry</button></div> : null}
-    {!loading && visibleContent ? <AnnouncementContent announcement={visibleContent} imageUrl={imageUrl} showMetadata={inboxOpen} onFollowLink={inboxOpen ? undefined : (url) => void dismiss(url)} /> : null}
+    {!loading && visibleContent ? <AnnouncementContent announcement={visibleContent} imageUrl={imageUrl} showMetadata={inboxOpen} onFollowLink={followAnnouncementLink} /> : null}
   </>;
 
   return <InboxContext.Provider value={{ unread: summary?.unread_count ?? 0, open: openInbox, cue: bellCue }}>

@@ -36,10 +36,15 @@ credentials in the application or run local scripts against production.
    possible: white margins embedded in the file cannot be removed by layout CSS.
    Dark logos should include a contrasting background in the uploaded file;
    transparent images sit on navy. The app does not infer logo colors or crop files.
-5. Optionally set both `cta_label` and `cta_url`. Use application paths such as
+5. Optionally set both `cta_label` and `cta_url` to show a centered button in
+   the popup and inbox detail. Use application paths such as
    `/dashboard/rules` for internal links so they follow the active origin in
    browsers and installed apps. Use HTTPS URLs for external links. Do not use
    protocol-relative URLs, credentials in URLs, whitespace or backslashes.
+   To give phone users a shortcut to the installation guide, set
+   `cta_label` to `Show me how` and `cta_url` to
+   `/dashboard/overview?install=1`. The destination opens the guide in eligible
+   mobile browsers and opens the dashboard in desktop browsers and installed apps.
 6. Set `publish_at` to an explicit timestamp with a timezone offset, for example
    `2026-11-01T09:00:00+01:00`. Stockholm uses +01:00 in winter and +02:00 in
    summer. Check the Dashboard's timezone display and the stored instant, especially

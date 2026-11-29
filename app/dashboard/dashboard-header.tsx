@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
 import {
   CONTACT_EMAIL,
@@ -228,7 +229,9 @@ export async function DashboardHeader() {
                     {team?.name ?? "Your fantasy team"}
                   </p>
 
-                  <InstallAppButton />
+                  <Suspense fallback={null}>
+                    <InstallAppButton canOpenFromLink={Boolean(team?.onboarding_completed)} />
+                  </Suspense>
 
                   <ChangeTeamNameDialog
                     currentName={team?.name ?? "My team"}

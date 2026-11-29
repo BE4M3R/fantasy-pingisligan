@@ -21,16 +21,13 @@ function localAnnouncementHref(href: string) {
   return sameApp && !pathname.startsWith("//") ? `${pathname}${search}${hash}` : href;
 }
 
-export function AnnouncementContent({ announcement, imageUrl, onFollowLink, showMetadata = true }: { announcement: Announcement; imageUrl?: string; onFollowLink?: (url: string) => void; showMetadata?: boolean }) {
+export function AnnouncementContent({ announcement, imageUrl, onFollowLink, showMetadata = true }: { announcement: Announcement; imageUrl?: string; onFollowLink?: (url: string) => boolean; showMetadata?: boolean }) {
   const router = useRouter();
   const cta = safeAnnouncementUrl(announcement.cta_url);
 
   function follow(href: string) {
     const destination = localAnnouncementHref(href);
-    if (onFollowLink) {
-      onFollowLink(destination);
-      return true;
-    }
+    if (onFollowLink?.(destination)) return true;
 
     if (destination === href) return false;
     router.push(destination);
@@ -53,7 +50,7 @@ export function AnnouncementContent({ announcement, imageUrl, onFollowLink, show
       <SafeMarkdown onFollowLink={follow}>{announcement.body}</SafeMarkdown>
       {cta && announcement.cta_label ? (
         <Link
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--pf-brand-blue)] px-4 py-2.5 text-sm font-bold text-[var(--pf-navy-deep)] hover:bg-[var(--pf-brand-blue-hover)]"
+          className="mx-auto flex min-h-11 w-fit max-w-full items-center justify-center rounded-md bg-[var(--pf-brand-blue)] px-4 py-2.5 text-center text-sm font-bold text-[var(--pf-navy-deep)] hover:bg-[var(--pf-brand-blue-hover)]"
           href={cta}
           onClick={(event) => {
             if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && follow(cta)) {

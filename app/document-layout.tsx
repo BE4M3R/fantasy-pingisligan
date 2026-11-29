@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { appleStartupImages } from "@/lib/apple-startup-images";
 import { HOME_DESCRIPTION, PWA_NAME, SITE_NAME, socialMetadata } from "@/lib/seo";
 import { ProductionAnalytics } from "@/app/production-analytics";
 import "./globals.css";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     title: PWA_NAME,
     statusBarStyle: "black",
+    startupImage: appleStartupImages,
   },
   // Both language roots share these explicit links, including private pages.
   icons: {
