@@ -272,9 +272,11 @@ Use the deployment that will be promoted for the remaining manual checks.
 
 - [ ] **iPhone Safari.** Open Settings → Install app and follow the guide. Use
   Share → Add to Home Screen and enable Open as Web App when offered. Check the
-  icon, launch from it and confirm the Settings row is hidden. Home → Squad
-  and home indicator clearance passed on the reported iPhone. Recheck on the
-  release candidate in portrait and landscape, including with the keyboard open.
+  icon, then launch from it on a fresh install to check the blue startup image
+  with the Fantasy mark. Confirm the Settings row is hidden after launch.
+  Home → Squad and home indicator clearance passed on the reported iPhone.
+  Recheck on the release candidate in portrait and landscape, including with
+  the keyboard open.
 - [ ] **Installed navigation and announcements.** Visit Home, Squad, Leagues,
   Fixtures, Competitions and Settings. Open an announcement popup and follow
   an internal CTA. Confirm dismissal persists on relaunch and the bell and
