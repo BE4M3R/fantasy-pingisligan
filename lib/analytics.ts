@@ -2,6 +2,7 @@
 
 import { track } from "@vercel/analytics";
 import type { BeforeSendEvent } from "@vercel/analytics/next";
+import { isStandaloneApp } from "./pwa";
 
 const productionOrigin = "https://www.pingisliganfantasy.se";
 const productionOrigins = new Set([
@@ -12,6 +13,7 @@ const productionOrigins = new Set([
 export type AnalyticsEvent =
   | "App Opened in Browser"
   | "App Opened in Standalone"
+  | "Install App Clicked"
   | "Competition Banner Clicked"
   | "Squad Save Clicked"
   | "Squad Save Succeeded"
@@ -49,8 +51,7 @@ function trackAppLaunch() {
   const navigation = window.performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   if (navigation?.type === "reload" || navigation?.type === "back_forward") return;
 
-  const standalone = window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const standalone = isStandaloneApp();
   // The first permitted page view confirms that Vercel's client is ready.
   // Dispatch after its filter returns to avoid reentering it on the same stack.
   queueMicrotask(() => trackAnalyticsEvent(standalone ? "App Opened in Standalone" : "App Opened in Browser"));

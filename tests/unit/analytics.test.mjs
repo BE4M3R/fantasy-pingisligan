@@ -9,11 +9,15 @@ const source = await readFile(new URL("../../lib/analytics.ts", import.meta.url)
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText;
+const pwaSource = await readFile(new URL("../../lib/pwa.ts", import.meta.url), "utf8");
+const pwaCode = ts.transpileModule(pwaSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText;
 
 function loadAnalytics(origin, enabled = "true", { displayMode = "browser", standalone, navigationType = "navigate" } = {}) {
   const exports = {};
   const calls = [];
-  vm.runInNewContext(code, {
+  const context = vm.createContext({
     exports, URL, queueMicrotask,
     process: { env: { NEXT_PUBLIC_ANALYTICS_ENABLED: enabled } },
     ...(origin ? { window: {
@@ -23,10 +27,16 @@ function loadAnalytics(origin, enabled = "true", { displayMode = "browser", stan
       performance: { getEntriesByType: () => navigationType ? [{ type: navigationType }] : [] },
     } } : {}),
     require(name) {
+      if (name === "./pwa") {
+        const pwaExports = {};
+        vm.runInContext(`(function (exports) { ${pwaCode}\n})`, context)(pwaExports);
+        return pwaExports;
+      }
       assert.equal(name, "@vercel/analytics");
       return { track: (...args) => calls.push(args) };
     },
   });
+  vm.runInContext(code, context);
   return { ...exports, calls };
 }
 

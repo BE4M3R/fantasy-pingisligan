@@ -106,6 +106,13 @@ The [Docker host networking documentation](https://docs.docker.com/engine/networ
 describes the Desktop prerequisite. No Bash is required for ordinary development;
 the existing operator backup implementation still requires Bash.
 
+To open the local app from a phone on the same network, set
+`NEXT_DEV_LAN_HOST` in the ignored `.env.local` to the hostname or LAN IP you
+type on the phone, without a scheme or port. Start or restart the dev server
+with `npm run dev` and open that host on port 3000. This lets Next.js accept
+the development connection from the phone while the server continues to use
+its local Supabase URL.
+
 ## Audit and loading behavior
 
 The earlier A3 audit inspected source, variable names, file metadata and callers, not
