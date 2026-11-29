@@ -51,6 +51,12 @@ The shared document metadata supplies icons and fallback previews for both
 language roots. Public pages supply their own titles, descriptions and URLs.
 Keep icon URLs stable so search engines can refresh the same assets.
 
+Installed iPhone web apps use startup images with the existing Fantasy mark
+centered on `--pf-page-blue`. Shared document metadata selects an image for the
+phone's dimensions, pixel ratio and launch orientation. To regenerate the PNGs
+after changing the mark, color or supported sizes, run
+`node scripts/generate-apple-startup-images.mjs`.
+
 ## Public landing page
 
 The public page uses the same blue table-tennis court surface as the logged-in

@@ -58,7 +58,7 @@ handlers, including the successful response branch of a Squad save.
 | --- | --- |
 | App Opened in Standalone | `lib/analytics.ts`: first permitted page view in installed standalone mode. |
 | App Opened in Browser | Same launch check for a regular browser load. |
-| Install App Clicked | Tap the mobile Settings action in `app/dashboard/install-app-button.tsx` to open the browser prompt or the device guide. |
+| Install App Clicked | Tap the mobile Settings action or the Android install button in the guide. Both use `app/dashboard/install-app-button.tsx`. |
 | Competition Banner Clicked | `app/dashboard/sponsored-carousel.tsx`: a navigable competition banner link. Locked/non-link banners and carousel arrows/dots do not dispatch it. |
 | Squad Save Clicked | `app/dashboard/squad-editor.tsx`: enabled Save team handler, after the existing disabled guard. |
 | Squad Save Succeeded | Same handler, only after `saveSquadDraft` returns without an error and the saved state is updated. Existing pending/disabled handling prevents repeated submissions; no success effects or retry handlers dispatch it. |

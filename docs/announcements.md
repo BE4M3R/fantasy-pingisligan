@@ -40,6 +40,10 @@ credentials in the application or run local scripts against production.
    `/dashboard/rules` for internal links so they follow the active origin in
    browsers and installed apps. Use HTTPS URLs for external links. Do not use
    protocol-relative URLs, credentials in URLs, whitespace or backslashes.
+   To give phone users a shortcut to the installation guide, set
+   `cta_label` to `Show me how` and `cta_url` to
+   `/dashboard/overview?install=1`. The destination opens the guide in eligible
+   mobile browsers and opens the dashboard in desktop browsers and installed apps.
 6. Set `publish_at` to an explicit timestamp with a timezone offset, for example
    `2026-11-01T09:00:00+01:00`. Stockholm uses +01:00 in winter and +02:00 in
    summer. Check the Dashboard's timezone display and the stored instant, especially

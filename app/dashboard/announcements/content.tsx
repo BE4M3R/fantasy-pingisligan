@@ -21,16 +21,13 @@ function localAnnouncementHref(href: string) {
   return sameApp && !pathname.startsWith("//") ? `${pathname}${search}${hash}` : href;
 }
 
-export function AnnouncementContent({ announcement, imageUrl, onFollowLink, showMetadata = true }: { announcement: Announcement; imageUrl?: string; onFollowLink?: (url: string) => void; showMetadata?: boolean }) {
+export function AnnouncementContent({ announcement, imageUrl, onFollowLink, showMetadata = true }: { announcement: Announcement; imageUrl?: string; onFollowLink?: (url: string) => boolean; showMetadata?: boolean }) {
   const router = useRouter();
   const cta = safeAnnouncementUrl(announcement.cta_url);
 
   function follow(href: string) {
     const destination = localAnnouncementHref(href);
-    if (onFollowLink) {
-      onFollowLink(destination);
-      return true;
-    }
+    if (onFollowLink?.(destination)) return true;
 
     if (destination === href) return false;
     router.push(destination);

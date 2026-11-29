@@ -1,16 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { useContext, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { PwaInstallContext } from "@/app/pwa-install-provider";
 import { trackAnalyticsEvent } from "@/lib/analytics";
+import { installGuideParam, isInstallGuideRequest } from "@/lib/pwa";
 import { useBodyScrollLock } from "./use-body-scroll-lock";
 
 const deviceOptionClassName =
   "min-h-11 rounded-md border border-[var(--pf-brand-blue-border)] px-3 text-sm font-semibold aria-pressed:bg-[var(--pf-brand-blue-soft)] focus-visible:outline-2 focus-visible:outline-[var(--pf-brand-blue)]";
+const guideActionClassName =
+  "min-h-11 w-full rounded-md px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-brand-blue)]";
 
-export function InstallAppButton() {
+export function InstallAppButton({ canOpenFromLink }: { canOpenFromLink: boolean }) {
   const install = useContext(PwaInstallContext);
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const openFromLink = Boolean(install?.platform) && canOpenFromLink && isInstallGuideRequest(pathname, params);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const prompting = useRef(false);
@@ -18,18 +25,49 @@ export function InstallAppButton() {
   const [selectedPlatform, setSelectedPlatform] = useState<"ios" | "android">();
   useBodyScrollLock(Boolean(install?.platform) && isOpen);
 
-  if (!install?.platform) return null;
-  const { platform, takeInstallPrompt } = install;
-  const guide = platform === "other-mobile" ? selectedPlatform : platform;
-
-  function openGuide() {
+  const openGuide = useCallback(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog || dialog.open) return;
     dialog.showModal();
     titleRef.current?.focus({ preventScroll: true });
     dialog.scrollTop = 0;
     setIsOpen(true);
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!openFromLink) return;
+    let active = true;
+
+    function openLinkedGuide() {
+      if (!active) return;
+      const url = new URL(window.location.href);
+      const dialog = dialogRef.current;
+      if (!dialog || !isInstallGuideRequest(url.pathname, url.searchParams)) return;
+      if (!dialog.open) {
+        if (document.querySelector("dialog[open]")) return;
+        const settings = dialog.closest("details");
+        if (settings) {
+          settings.open = true;
+          settings.querySelector("summary")?.focus({ preventScroll: true });
+        }
+        openGuide();
+      }
+      // Consume this visit's request and preserve other parameters and the fragment.
+      url.searchParams.delete(installGuideParam);
+      window.history.replaceState(null, "", url);
+    }
+
+    queueMicrotask(openLinkedGuide);
+    document.addEventListener("close", openLinkedGuide, true);
+    return () => {
+      active = false;
+      document.removeEventListener("close", openLinkedGuide, true);
+    };
+  }, [openFromLink, openGuide]);
+
+  if (!install?.platform) return null;
+  const { platform, canPrompt, takeInstallPrompt } = install;
+  const guide = platform === "other-mobile" ? selectedPlatform : platform;
 
   async function installApp() {
     if (prompting.current) return;
@@ -41,6 +79,7 @@ export function InstallAppButton() {
     }
 
     prompting.current = true;
+    if (dialogRef.current?.open) titleRef.current?.focus({ preventScroll: true });
     try {
       await prompt.prompt();
       await prompt.userChoice;
@@ -199,13 +238,26 @@ export function InstallAppButton() {
             </div>
           )}
 
-          <button
-            className="mt-4 min-h-11 w-full rounded-md bg-[var(--pf-brand-blue)] px-4 text-sm font-bold text-[var(--pf-navy-deep)] hover:bg-[var(--pf-brand-blue-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-brand-blue)]"
-            onClick={() => dialogRef.current?.close()}
-            type="button"
-          >
-            Done
-          </button>
+          <div className={canPrompt ? "mt-4 grid grid-cols-2 gap-2" : "mt-4"}>
+            <button
+              className={`${guideActionClassName} ${canPrompt
+                ? "border border-[var(--pf-brand-blue-border)] text-[var(--pf-text)] hover:bg-[var(--pf-brand-blue-soft)]"
+                : "bg-[var(--pf-brand-blue)] text-[var(--pf-navy-deep)] hover:bg-[var(--pf-brand-blue-hover)]"}`}
+              onClick={() => dialogRef.current?.close()}
+              type="button"
+            >
+              Done
+            </button>
+            {canPrompt && (
+              <button
+                className={`${guideActionClassName} bg-[var(--pf-brand-blue)] text-[var(--pf-navy-deep)] hover:bg-[var(--pf-brand-blue-hover)]`}
+                onClick={installApp}
+                type="button"
+              >
+                Install app
+              </button>
+            )}
+          </div>
         </div>
       </dialog>
     </>

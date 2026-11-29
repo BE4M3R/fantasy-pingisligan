@@ -12,6 +12,7 @@ type NativeInstallPrompt = Event & {
 
 export const PwaInstallContext = createContext<{
   platform: MobilePlatform | null;
+  canPrompt: boolean;
   takeInstallPrompt: () => NativeInstallPrompt | null;
 } | null>(null);
 
@@ -39,6 +40,7 @@ function subscribeToDisplayMode(update: () => void) {
 export function PwaInstallProvider({ children }: { children: ReactNode }) {
   const platform = useSyncExternalStore(subscribeToDisplayMode, getInstallPlatform, () => null);
   const [installed, setInstalled] = useState(false);
+  const [hasInstallPrompt, setHasInstallPrompt] = useState(false);
   const pendingPrompt = useRef<NativeInstallPrompt | null>(null);
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
       const prompt = event as NativeInstallPrompt;
       event.preventDefault();
       pendingPrompt.current = prompt;
+      setHasInstallPrompt(true);
     }
 
     function markInstalled() {
@@ -61,17 +64,23 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("beforeinstallprompt", savePrompt);
       window.removeEventListener("appinstalled", markInstalled);
       pendingPrompt.current = null;
+      setHasInstallPrompt(false);
     };
   }, [platform, installed]);
 
   function takeInstallPrompt() {
     const prompt = pendingPrompt.current;
     pendingPrompt.current = null;
+    setHasInstallPrompt(false);
     return prompt;
   }
 
   return (
-    <PwaInstallContext.Provider value={{ platform: installed ? null : platform, takeInstallPrompt }}>
+    <PwaInstallContext.Provider value={{
+      platform: installed ? null : platform,
+      canPrompt: !installed && platform === "android" && hasInstallPrompt,
+      takeInstallPrompt,
+    }}>
       {children}
     </PwaInstallContext.Provider>
   );

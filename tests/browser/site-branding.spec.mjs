@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 const socialImage = "https://www.pingisliganfantasy.se/branding/pingisligan-fantasy-logo.png";
+const iphone16StartupImages = [
+  [1179, 2556, "portrait"],
+  [2556, 1179, "landscape"],
+];
 
 test("both language roots and account pages advertise branded icons and previews", async ({ page }) => {
   for (const path of ["/", "/en", "/about", "/rules", "/login", "/signup"]) {
@@ -18,6 +22,11 @@ test("both language roots and account pages advertise branded icons and previews
       .toHaveAttribute("content", "PLF");
     await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]'))
       .toHaveAttribute("content", "black");
+    for (const [width, height, orientation] of iphone16StartupImages) {
+      const href = `/branding/apple-startup/${width}x${height}.png`;
+      await expect(page.locator(`head link[rel="apple-touch-startup-image"][href="${href}"]`))
+        .toHaveAttribute("media", `(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: ${orientation})`);
+    }
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", socialImage);
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", socialImage);
 
@@ -59,19 +68,20 @@ test("icon and preview assets are publicly available at their advertised sizes",
     { src: "/branding/pwa-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ]);
 
-  for (const [path, size] of [
+  for (const [path, width, height = width] of [
     ["/branding/icon-96.png", 96],
     ["/branding/apple-touch-icon.png", 180],
     ["/branding/pingisligan-fantasy-logo.png", 1254],
     ...manifest.icons.map(({ src, sizes }) => [src, Number(sizes.split("x")[0])]),
+    ...iphone16StartupImages.map(([width, height]) => [`/branding/apple-startup/${width}x${height}.png`, width, height]),
   ]) {
     const response = await request.get(path);
     expect(response.ok()).toBe(true);
     expect(response.headers()["content-type"]).toContain("image/png");
     const png = await response.body();
     expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
-    expect(png.readUInt32BE(16)).toBe(size);
-    expect(png.readUInt32BE(20)).toBe(size);
+    expect(png.readUInt32BE(16)).toBe(width);
+    expect(png.readUInt32BE(20)).toBe(height);
   }
 
   const favicon = await request.get("/favicon.ico");
