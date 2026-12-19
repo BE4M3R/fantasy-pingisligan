@@ -294,7 +294,8 @@ Use the deployment that will be promoted for the remaining manual checks.
   menu steps. Install, check the launcher mask and confirm the Settings row is
   hidden in standalone mode. Check system Back and bottom tabs with gesture
   navigation.
-- [ ] **Desktop Chrome.** Confirm the dashboard Settings menu hides Install app.
+- [ ] **Desktop Chrome.** Confirm Settings hides Notifications and shows an inactive
+  Install app control. Check its phone-install hint on hover and keyboard focus.
   Inspect the icon mask in DevTools → Application → Manifest, install from
   Chrome's menu and launch from the app icon. Compare the dashboard and account
   flows with a normal browser tab.

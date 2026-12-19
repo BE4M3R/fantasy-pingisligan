@@ -4,6 +4,7 @@ import { checked, cleanupFixture, createFixture, save, squad } from "../function
 
 const settingsSelector = 'summary[aria-label="Open settings"]';
 const installLabel = { name: "Install app", exact: true };
+const notificationsLabel = { name: "Notifications", exact: true };
 const installGuideHref = "/dashboard/overview?install=1";
 
 async function signIn(page, fixture) {
@@ -54,10 +55,25 @@ test("regular browser keeps dashboard navigation and cookie-based sign-in and si
     }
 
     await page.locator(settingsSelector).click();
-    await expect(page.getByRole("button", installLabel)).toHaveCount(0);
-    // A desktop browser can offer installation independently of the Settings row.
+    const install = page.getByRole("button", installLabel);
+    const notifications = page.getByRole("button", notificationsLabel);
+    const hint = page.getByRole("tooltip", { name: "App can be installed on phone" });
+    await expect(install).toBeDisabled();
+    await expect(notifications).toHaveCount(0);
     expect(await page.evaluate(() => dispatchEvent(new Event("beforeinstallprompt", { cancelable: true })))).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath("squad-settings-desktop-1440.png") });
+    await expect(hint).toBeHidden();
+    await install.hover();
+    await expect(hint).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath("squad-install-tooltip-desktop-1440.png") });
+    await page.mouse.move(2, 2);
+    await expect(hint).toBeHidden();
+    await install.focus();
+    await expect(hint).toBeVisible();
+    await install.press("Enter");
+    await expect(page.getByRole("dialog", installLabel)).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(install).toBeDisabled();
+    await expect(notifications).toHaveCount(0);
     await page.getByRole("button", { name: "Log out", exact: true }).click();
     await expect(page).toHaveURL(new URL("/", page.url()).href);
     await page.goto("/dashboard");
@@ -89,7 +105,7 @@ async function offerAndroidPrompt(page, outcome) {
   }, outcome);
 }
 
-test("mobile Settings show iPhone steps or the Android prompt and fallback", async ({ browser, page }, testInfo) => {
+test("phone Settings show Notifications alongside the iPhone or Android install flow", async ({ browser, page }, testInfo) => {
   test.slow();
   const fixture = await createFixture();
   const pageErrors = [];
@@ -114,6 +130,34 @@ test("mobile Settings show iPhone steps or the Android prompt and fallback", asy
         const install = await openInstallSettings(iphone);
         await iphone.evaluate(() => document.fonts.ready);
         await iphone.screenshot({ path: testInfo.outputPath("squad-settings-iphone-390.png") });
+        const notifications = iphone.getByRole("button", notificationsLabel);
+        const pushDialog = iphone.getByRole("dialog", notificationsLabel);
+        const closeNotifications = pushDialog.getByRole("button", { name: "Close notifications" });
+        await notifications.click();
+        await expect(pushDialog).toContainText(
+          "Install Pingisligan Fantasy to receive Gameweek reminders and competition notifications on your phone.",
+        );
+        await expect(iphone.locator("body")).toHaveCSS("overflow", "hidden");
+        await expect(pushDialog).toBeInViewport({ ratio: 1 });
+        await expect(closeNotifications).toBeFocused();
+        await iphone.screenshot({ path: testInfo.outputPath("squad-notifications-dialog-iphone-390.png") });
+        await closeNotifications.click();
+        await expect(pushDialog).toBeHidden();
+        await expect(notifications).toBeFocused();
+        await expect(iphone.locator("body")).not.toHaveCSS("overflow", "hidden");
+
+        await notifications.click();
+        await iphone.touchscreen.tap(4, 422);
+        await expect(pushDialog).toBeHidden();
+        await expect(notifications).toBeFocused();
+
+        await iphone.setViewportSize({ width: 320, height: 320 });
+        await notifications.click();
+        await expect(pushDialog).toBeInViewport({ ratio: 1 });
+        await iphone.keyboard.press("Escape");
+        await expect(pushDialog).toBeHidden();
+        await iphone.setViewportSize({ width: 390, height: 844 });
+        await expect(install).toBeVisible();
         await install.click();
 
         const guide = iphone.getByRole("dialog", installLabel);
@@ -138,6 +182,15 @@ test("mobile Settings show iPhone steps or the Android prompt and fallback", asy
         await iphone.reload();
         await iphone.locator(settingsSelector).click();
         await expect(iphone.getByRole("button", installLabel)).toHaveCount(0);
+        await expect(notifications).toBeVisible();
+
+        await iphone.setViewportSize({ width: 390, height: 844 });
+        await iphone.addInitScript(() => Object.defineProperty(window, "isSecureContext", { value: false }));
+        await iphone.reload();
+        await iphone.locator(settingsSelector).click();
+        await notifications.click();
+        await expect(pushDialog).toContainText("Notifications require HTTPS.");
+        await expect(pushDialog.getByRole("button", { name: "Enable on this device" })).toHaveCount(0);
       } finally {
         await context.close();
       }
@@ -150,6 +203,7 @@ test("mobile Settings show iPhone steps or the Android prompt and fallback", asy
         android.on("pageerror", (error) => pageErrors.push(error.message));
         await android.goto("/dashboard/overview");
         await openInstallSettings(android);
+        await expect(android.getByRole("button", notificationsLabel)).toBeVisible();
         expect(await offerAndroidPrompt(android, "dismissed")).toBe(true);
         await android.getByRole("navigation", { name: "Dashboard" })
           .getByRole("link", { name: "Squad", exact: true }).click();
@@ -185,6 +239,19 @@ test("mobile Settings show iPhone steps or the Android prompt and fallback", asy
         await expect(install).toHaveCount(0);
         await expect(android.locator("body")).not.toHaveCSS("overflow", "hidden");
         await expect(android.getByRole("button", { name: "Log out", exact: true })).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    });
+
+    await test.step("iPad offers installation without the phone notification settings", async () => {
+      const context = await browser.newContext({ ...devices["iPad (gen 7)"], storageState });
+      try {
+        const ipad = await context.newPage();
+        await ipad.goto("/dashboard");
+        const install = await openInstallSettings(ipad);
+        await expect(install).toBeEnabled();
+        await expect(ipad.getByRole("button", notificationsLabel)).toHaveCount(0);
       } finally {
         await context.close();
       }

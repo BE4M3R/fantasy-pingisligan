@@ -12,23 +12,37 @@ type NativeInstallPrompt = Event & {
 
 export const PwaInstallContext = createContext<{
   platform: MobilePlatform | null;
+  isPhone: boolean;
+  isDesktop: boolean;
   canPrompt: boolean;
   takeInstallPrompt: () => NativeInstallPrompt | null;
 } | null>(null);
 
-function getInstallPlatform(): MobilePlatform | null {
-  if (isStandaloneApp()) return null;
+const devices = {
+  desktop: { platform: null, isPhone: false },
+  iphone: { platform: "ios", isPhone: true },
+  ipad: { platform: "ios", isPhone: false },
+  androidPhone: { platform: "android", isPhone: true },
+  androidTablet: { platform: "android", isPhone: false },
+  otherPhone: { platform: "other-mobile", isPhone: true },
+  otherTablet: { platform: "other-mobile", isPhone: false },
+} as const;
 
+function getDevice() {
   const { userAgent, maxTouchPoints, userAgentData } = window.navigator as Navigator & {
-    userAgentData?: { platform: string };
+    userAgentData?: { platform: string; mobile: boolean };
   };
+  if (/iPhone|iPod/.test(userAgent)) return devices.iphone;
   // iPad Safari can identify itself as macOS when requesting desktop sites.
-  if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) {
-    return "ios";
+  if (/iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return devices.ipad;
+
+  const isPhone = !/\bTablet\b/i.test(userAgent) && (/\bMobile\b/i.test(userAgent) || userAgentData?.mobile);
+  if (/Android/.test(userAgent) || userAgentData?.platform === "Android") {
+    return isPhone ? devices.androidPhone : devices.androidTablet;
   }
-  if (/Android/.test(userAgent) || userAgentData?.platform === "Android") return "android";
-  if (/\b(Mobile|Tablet)\b/i.test(userAgent)) return "other-mobile";
-  return null;
+  if (isPhone) return devices.otherPhone;
+  if (/\bTablet\b/i.test(userAgent)) return devices.otherTablet;
+  return devices.desktop;
 }
 
 function subscribeToDisplayMode(update: () => void) {
@@ -38,7 +52,9 @@ function subscribeToDisplayMode(update: () => void) {
 }
 
 export function PwaInstallProvider({ children }: { children: ReactNode }) {
-  const platform = useSyncExternalStore(subscribeToDisplayMode, getInstallPlatform, () => null);
+  const device = useSyncExternalStore(subscribeToDisplayMode, getDevice, () => null);
+  const standalone = useSyncExternalStore(subscribeToDisplayMode, isStandaloneApp, () => false);
+  const platform = standalone ? null : device?.platform ?? null;
   const [installed, setInstalled] = useState(false);
   const [hasInstallPrompt, setHasInstallPrompt] = useState(false);
   const pendingPrompt = useRef<NativeInstallPrompt | null>(null);
@@ -78,6 +94,8 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
   return (
     <PwaInstallContext.Provider value={{
       platform: installed ? null : platform,
+      isPhone: device?.isPhone ?? false,
+      isDesktop: device === devices.desktop,
       canPrompt: !installed && platform === "android" && hasInstallPrompt,
       takeInstallPrompt,
     }}>

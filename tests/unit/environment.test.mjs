@@ -47,8 +47,9 @@ test("local database entry points reject all target overrides before starting th
   assert.deepEqual(localSupabaseArgs("reset", []), ["db", "reset", "--local"]);
   assert.deepEqual(localSupabaseArgs("status", []), ["migration", "list", "--local"]);
   assert.deepEqual(localSupabaseArgs("migrate", []), ["migration", "up", "--local"]);
+  assert.deepEqual(localSupabaseArgs("push", []), ["functions", "serve", "push-delivery", "--env-file", "supabase/functions/.env"]);
   assert.deepEqual(localSupabaseArgs("new", ["safe_migration"]), ["migration", "new", "safe_migration"]);
-  for (const command of ["start", "stop", "reset", "lint", "status", "migrate", "new"]) {
+  for (const command of ["start", "stop", "reset", "lint", "status", "migrate", "push", "new"]) {
     for (const args of [["--linked"], ["--db-url", "synthetic"], ["--workdir", "elsewhere"]]) {
       assert.throws(() => localSupabaseArgs(command, args), /reject extra options/);
     }
