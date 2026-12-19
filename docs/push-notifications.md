@@ -79,8 +79,10 @@ master switch and Gameweek preferences are independent. Verify that opening
 Settings from a browser tab never prompts for notification permission.
 
 The operator can inspect `private.push_test_deliveries` for queue status and
-provider HTTP status. Provider acceptance does not confirm the phone displayed
-the alert. Tests have a two-minute claim window and a one-minute per-account
+provider HTTP status. When Apple rejects a request, `push-delivery` logs the
+documented Apple reason code and delivery ID for troubleshooting. Provider
+acceptance does not confirm the phone displayed the alert. Tests have a
+two-minute claim window and a one-minute per-account
 rate limit. A claimed test sends once and can be requested again after the rate
 limit. Remove old test data after the proof of concept if no further tests are
 planned. Do not copy push endpoints or keys into reports.
