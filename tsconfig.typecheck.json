@@ -5,5 +5,5 @@
     "types": ["node", "next", "next/image-types/global"]
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
-  "exclude": ["node_modules", "next-env.d.ts", ".next", ".next-test-*", "test-results"]
+  "exclude": ["node_modules", "supabase/functions", "next-env.d.ts", ".next", ".next-test-*", "test-results"]
 }

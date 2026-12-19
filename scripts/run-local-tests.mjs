@@ -77,6 +77,9 @@ async function prepareProject(tempRoot, portBase) {
   const target = path.join(tempRoot, "supabase");
   await mkdir(target);
   await cp(path.join(projectRoot, "supabase", "migrations"), path.join(target, "migrations"), { recursive: true });
+  await cp(path.join(projectRoot, "supabase", "functions"), path.join(target, "functions"), { recursive: true,
+    filter: (entry) => !path.basename(entry).startsWith(".env"),
+  });
   let config = await readFile(path.join(projectRoot, "supabase", "config.toml"), "utf8");
   const projectId = `fpl-test-${randomBytes(5).toString("hex")}`;
   assert.match(config, /project_id = "fantasy-pingisligan"/);
@@ -174,7 +177,7 @@ async function main() {
         compilerOptions: { incremental: false },
         include: ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts",
           `${testDistDir}/types/**/*.ts`, `${testDistDir}/dev/types/**/*.ts`],
-        exclude: ["node_modules", ".next"],
+        exclude: ["node_modules", ".next", "supabase/functions"],
       }));
     }
     if (comprehensive) {

@@ -12,6 +12,7 @@ import { updateTeamName } from "@/app/dashboard/actions";
 import { ChangeTeamNameDialog } from "@/app/dashboard/change-team-name-dialog";
 import { DeleteAccountForm } from "@/app/dashboard/delete-account-form";
 import { InstallAppButton } from "@/app/dashboard/install-app-button";
+import { PushSettings } from "@/app/dashboard/push-settings";
 import { SettingsMenu } from "@/app/dashboard/settings-menu";
 import { AnnouncementBell } from "@/app/dashboard/announcements/controller";
 import { getClaims, getMyTeam } from "@/lib/supabase/server";
@@ -232,6 +233,8 @@ export async function DashboardHeader() {
                   <Suspense fallback={null}>
                     <InstallAppButton canOpenFromLink={Boolean(team?.onboarding_completed)} />
                   </Suspense>
+
+                  <PushSettings />
 
                   <ChangeTeamNameDialog
                     currentName={team?.name ?? "My team"}

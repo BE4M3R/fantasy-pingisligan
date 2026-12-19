@@ -55,6 +55,7 @@ export async function nextEnvironment(command, args, inherited = process.env, ro
   for (const key of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_SITE_URL"]) {
     if (values[key]) env[key] = values[key];
   }
+  env.PUSH_VAPID_PUBLIC_KEY = values.PUSH_VAPID_PUBLIC_KEY ?? "";
   for (const key of ["TEST_APP_DIST_DIR", "TEST_APP_TSCONFIG", "TEST_APP_PORT", "PLAYWRIGHT_TEST_ISOLATED"]) {
     if (inherited[key]) env[key] = inherited[key];
   }
