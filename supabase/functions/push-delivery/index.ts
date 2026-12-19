@@ -4,6 +4,26 @@ import { encryptNotification, vapidHeaders } from "npm:@block65/webcrypto-web-pu
 
 const encoder = new TextEncoder();
 const json = (status: number) => new Response(null, { status });
+// Apple can reject a Topic that uses the base64url alphabet but cannot be decoded.
+const testTopic = btoa("pingisligan-push-test");
+const applePushReasons = new Set([
+  "BadAuthorizationHeader",
+  "BadJwtToken",
+  "BadPath",
+  "BadTtl",
+  "BadUrgency",
+  "BadVapidPublicKey",
+  "BadWebPushRequest",
+  "BadWebPushTopic",
+  "IdleTimeout",
+  "InternalServerError",
+  "MethodNotAllowed",
+  "PayloadTooLarge",
+  "ServiceUnavailable",
+  "Shutdown",
+  "TooManyRequests",
+  "VapidPkHashMismatch",
+]);
 
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json(405);
@@ -60,14 +80,29 @@ Deno.serve(async (request) => {
     const encrypted = await encryptNotification(subscription, encoder.encode(JSON.stringify({ kind: "test" })));
     const response = await fetch(url, {
       method: "POST",
-      headers: { Authorization: authorization, "Content-Encoding": "aes128gcm", TTL: "60", Topic: "pingisligan-push-test" },
+      headers: {
+        Authorization: authorization,
+        "Content-Encoding": "aes128gcm",
+        "Content-Type": "application/octet-stream",
+        TTL: "60",
+        Topic: testTopic,
+      },
       body: new Uint8Array(encrypted).buffer,
       redirect: "error",
       signal: AbortSignal.timeout(6000),
     });
     providerStatus = response.status;
     expired = providerStatus === 410 || (google && providerStatus === 404);
-    await response.body?.cancel();
+    if (apple && !response.ok) {
+      const { reason } = await response.json().catch(() => null) ?? {};
+      console.warn("Apple rejected push test", {
+        id,
+        status: providerStatus,
+        reason: applePushReasons.has(reason) ? reason : "unknown",
+      });
+    } else {
+      await response.body?.cancel();
+    }
   } catch {
     // Network, validation, and encryption errors can contain the endpoint or key.
     console.warn("Push test send failed", { id });
