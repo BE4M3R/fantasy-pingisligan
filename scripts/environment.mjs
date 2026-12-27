@@ -126,6 +126,7 @@ export async function browserEnvironment(inherited = process.env, root = process
     NEXT_PUBLIC_SUPABASE_ANON_KEY: values.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_SITE_URL: inherited.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3100",
     PLAYWRIGHT_TEST_ISOLATED: "1",
+    TEST_PUSH_NOTIFICATIONS_ENABLED: inherited.TEST_PUSH_NOTIFICATIONS_ENABLED === "true" ? "true" : "false",
   });
   for (const key of ["TEST_APP_PORT", "TEST_APP_DIST_DIR", "TEST_APP_TSCONFIG"]) {
     if (inherited[key]) env[key] = inherited[key];

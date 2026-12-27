@@ -13,6 +13,26 @@ control. Desktop Settings hides Notifications and shows an inactive **Install
 app** control with a phone hint. The worker does not intercept requests or
 cache pages.
 
+## Feature flag
+
+Leave `PUSH_NOTIFICATIONS_ENABLED` unset in Vercel Production. Only the exact
+value `true` enables the phone Notifications menu and the Next.js push actions.
+Install app remains available independently. Sign-out still attempts to
+disconnect an existing installation when the feature is off.
+
+For testing, set `PUSH_NOTIFICATIONS_ENABLED=true` only in the desired app
+environment and restart the app or redeploy it.
+
+- Use `.env.local` for `npm run dev`.
+- Use `.env.staging.local` for `npm run dev:staging`.
+- Scope the Vercel variable to the staging deployment for hosted phone tests.
+
+The flag controls Next.js only. It leaves existing subscriptions, authenticated
+Supabase RPC grants and the delivery worker unchanged. Keep the production
+Vault worker URL and secret unset to prevent new test deliveries. Enabling
+the menu alone does not configure delivery. Follow the setup below before
+testing enrollment.
+
 ## Local Android emulator test
 
 Use an Android emulator with Chrome and Google Play services. Forward the app

@@ -105,8 +105,9 @@ async function offerAndroidPrompt(page, outcome) {
   }, outcome);
 }
 
-test("phone Settings show Notifications alongside the iPhone or Android install flow", async ({ browser, page }, testInfo) => {
+test("phone Settings respect the Notifications flag alongside the iPhone or Android install flow", async ({ browser, page }, testInfo) => {
   test.slow();
+  const pushEnabled = process.env.TEST_PUSH_NOTIFICATIONS_ENABLED === "true";
   const fixture = await createFixture();
   const pageErrors = [];
 
@@ -130,33 +131,38 @@ test("phone Settings show Notifications alongside the iPhone or Android install 
         const install = await openInstallSettings(iphone);
         await iphone.evaluate(() => document.fonts.ready);
         await iphone.screenshot({ path: testInfo.outputPath("squad-settings-iphone-390.png") });
+        expect(await iphone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         const notifications = iphone.getByRole("button", notificationsLabel);
         const pushDialog = iphone.getByRole("dialog", notificationsLabel);
-        const closeNotifications = pushDialog.getByRole("button", { name: "Close notifications" });
-        await notifications.click();
-        await expect(pushDialog).toContainText(
-          "Install Pingisligan Fantasy to receive Gameweek reminders and competition notifications on your phone.",
-        );
-        await expect(iphone.locator("body")).toHaveCSS("overflow", "hidden");
-        await expect(pushDialog).toBeInViewport({ ratio: 1 });
-        await expect(closeNotifications).toBeFocused();
-        await iphone.screenshot({ path: testInfo.outputPath("squad-notifications-dialog-iphone-390.png") });
-        await closeNotifications.click();
-        await expect(pushDialog).toBeHidden();
-        await expect(notifications).toBeFocused();
-        await expect(iphone.locator("body")).not.toHaveCSS("overflow", "hidden");
+        if (pushEnabled) {
+          const closeNotifications = pushDialog.getByRole("button", { name: "Close notifications" });
+          await notifications.click();
+          await expect(pushDialog).toContainText(
+            "Install Pingisligan Fantasy to receive Gameweek reminders and competition notifications on your phone.",
+          );
+          await expect(iphone.locator("body")).toHaveCSS("overflow", "hidden");
+          await expect(pushDialog).toBeInViewport({ ratio: 1 });
+          await expect(closeNotifications).toBeFocused();
+          await iphone.screenshot({ path: testInfo.outputPath("squad-notifications-dialog-iphone-390.png") });
+          await closeNotifications.click();
+          await expect(pushDialog).toBeHidden();
+          await expect(notifications).toBeFocused();
+          await expect(iphone.locator("body")).not.toHaveCSS("overflow", "hidden");
 
-        await notifications.click();
-        await iphone.touchscreen.tap(4, 422);
-        await expect(pushDialog).toBeHidden();
-        await expect(notifications).toBeFocused();
+          await notifications.click();
+          await iphone.touchscreen.tap(4, 422);
+          await expect(pushDialog).toBeHidden();
+          await expect(notifications).toBeFocused();
 
-        await iphone.setViewportSize({ width: 320, height: 320 });
-        await notifications.click();
-        await expect(pushDialog).toBeInViewport({ ratio: 1 });
-        await iphone.keyboard.press("Escape");
-        await expect(pushDialog).toBeHidden();
-        await iphone.setViewportSize({ width: 390, height: 844 });
+          await iphone.setViewportSize({ width: 320, height: 320 });
+          await notifications.click();
+          await expect(pushDialog).toBeInViewport({ ratio: 1 });
+          await iphone.keyboard.press("Escape");
+          await expect(pushDialog).toBeHidden();
+          await iphone.setViewportSize({ width: 390, height: 844 });
+        } else {
+          await expect(notifications).toHaveCount(0);
+        }
         await expect(install).toBeVisible();
         await install.click();
 
@@ -182,6 +188,10 @@ test("phone Settings show Notifications alongside the iPhone or Android install 
         await iphone.reload();
         await iphone.locator(settingsSelector).click();
         await expect(iphone.getByRole("button", installLabel)).toHaveCount(0);
+        if (!pushEnabled) {
+          await expect(notifications).toHaveCount(0);
+          return;
+        }
         await expect(notifications).toBeVisible();
 
         await iphone.setViewportSize({ width: 390, height: 844 });
@@ -203,7 +213,9 @@ test("phone Settings show Notifications alongside the iPhone or Android install 
         android.on("pageerror", (error) => pageErrors.push(error.message));
         await android.goto("/dashboard/overview");
         await openInstallSettings(android);
-        await expect(android.getByRole("button", notificationsLabel)).toBeVisible();
+        const notifications = android.getByRole("button", notificationsLabel);
+        if (pushEnabled) await expect(notifications).toBeVisible();
+        else await expect(notifications).toHaveCount(0);
         expect(await offerAndroidPrompt(android, "dismissed")).toBe(true);
         await android.getByRole("navigation", { name: "Dashboard" })
           .getByRole("link", { name: "Squad", exact: true }).click();

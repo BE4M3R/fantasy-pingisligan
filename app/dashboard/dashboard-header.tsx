@@ -15,6 +15,7 @@ import { InstallAppButton } from "@/app/dashboard/install-app-button";
 import { PushSettings } from "@/app/dashboard/push-settings";
 import { SettingsMenu } from "@/app/dashboard/settings-menu";
 import { AnnouncementBell } from "@/app/dashboard/announcements/controller";
+import { pushNotificationsEnabled } from "@/lib/push-installation";
 import { getClaims, getMyTeam } from "@/lib/supabase/server";
 
 type TeamSettings = {
@@ -234,7 +235,7 @@ export async function DashboardHeader() {
                     <InstallAppButton canOpenFromLink={Boolean(team?.onboarding_completed)} />
                   </Suspense>
 
-                  <PushSettings />
+                  {pushNotificationsEnabled() && <PushSettings />}
 
                   <ChangeTeamNameDialog
                     currentName={team?.name ?? "My team"}

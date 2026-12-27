@@ -108,6 +108,7 @@ export function localEnvironment(values, portBase, inherited = process.env) {
     TEST_APP_DIST_DIR: `.next-test-${portBase + 10}`,
     TEST_APP_TSCONFIG: `tsconfig.test-${portBase + 10}.json`,
     PLAYWRIGHT_TEST_ISOLATED: "1",
+    TEST_PUSH_NOTIFICATIONS_ENABLED: inherited.TEST_PUSH_NOTIFICATIONS_ENABLED === "true" ? "true" : "false",
   };
 }
 
@@ -120,7 +121,7 @@ function browserArgs(environment) {
     "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_SITE_URL", "TEST_APP_PORT", "TEST_APP_DIST_DIR",
     "TEST_APP_TSCONFIG",
-    "PLAYWRIGHT_TEST_ISOLATED",
+    "PLAYWRIGHT_TEST_ISOLATED", "TEST_PUSH_NOTIFICATIONS_ENABLED",
   ]) {
     assert.ok(environment[key], `Missing browser test environment variable: ${key}`);
     args.push("-e", key);

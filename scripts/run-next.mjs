@@ -37,6 +37,7 @@ export async function nextEnvironment(command, args, inherited = process.env, ro
     NEXT_PUBLIC_SUPABASE_URL: isolated,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: inherited.FUNCTIONAL_TEST_ANON_KEY,
     NEXT_PUBLIC_SITE_URL: inherited.NEXT_PUBLIC_SITE_URL,
+    PUSH_NOTIFICATIONS_ENABLED: inherited.TEST_PUSH_NOTIFICATIONS_ENABLED,
   } : await readEnvironment(path.join(root, hosted ? ".env.staging.local" : ".env.local"));
   assertTarget(values, hosted ? "staging" : "local", { localOrigin: isolated ? null : undefined });
   if (!hosted && (inherited.SUPABASE_URL || inherited.NEXT_PUBLIC_SUPABASE_URL)) {
@@ -55,6 +56,7 @@ export async function nextEnvironment(command, args, inherited = process.env, ro
   for (const key of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_SITE_URL"]) {
     if (values[key]) env[key] = values[key];
   }
+  env.PUSH_NOTIFICATIONS_ENABLED = values.PUSH_NOTIFICATIONS_ENABLED === "true" ? "true" : "false";
   env.PUSH_VAPID_PUBLIC_KEY = values.PUSH_VAPID_PUBLIC_KEY ?? "";
   for (const key of ["TEST_APP_DIST_DIR", "TEST_APP_TSCONFIG", "TEST_APP_PORT", "PLAYWRIGHT_TEST_ISOLATED"]) {
     if (inherited[key]) env[key] = inherited[key];
