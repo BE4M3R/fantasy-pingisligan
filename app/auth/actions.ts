@@ -1,5 +1,7 @@
 "use server";
 
+import { getPushInstallation } from "@/lib/push-installation";
+
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -202,6 +204,11 @@ export async function updatePassword(formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient();
+  const installation = await getPushInstallation();
+  if (installation) {
+    const { error } = await supabase.rpc("update_push_preferences", { ...installation, p_disable: true });
+    if (error) console.warn("Push installation could not be disconnected during sign-out");
+  }
   await supabase.auth.signOut();
   redirect("/");
 }

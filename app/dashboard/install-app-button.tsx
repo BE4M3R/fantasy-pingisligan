@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { PwaInstallContext } from "@/app/pwa-install-provider";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { installGuideParam, isInstallGuideRequest } from "@/lib/pwa";
@@ -17,6 +17,7 @@ export function InstallAppButton({ canOpenFromLink }: { canOpenFromLink: boolean
   const install = useContext(PwaInstallContext);
   const pathname = usePathname();
   const params = useSearchParams();
+  const installHintId = useId();
   const openFromLink = Boolean(install?.platform) && canOpenFromLink && isInstallGuideRequest(pathname, params);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -65,8 +66,8 @@ export function InstallAppButton({ canOpenFromLink }: { canOpenFromLink: boolean
     };
   }, [openFromLink, openGuide]);
 
-  if (!install?.platform) return null;
-  const { platform, canPrompt, takeInstallPrompt } = install;
+  if (!install || (!install.platform && !install.isDesktop)) return null;
+  const { platform, canPrompt, isDesktop, takeInstallPrompt } = install;
   const guide = platform === "other-mobile" ? selectedPlatform : platform;
 
   async function installApp() {
@@ -94,32 +95,49 @@ export function InstallAppButton({ canOpenFromLink }: { canOpenFromLink: boolean
   return (
     <>
       <section aria-label="App installation" className="mt-4 border-b border-[var(--pf-card-border)] pb-4">
-        <button
-          aria-haspopup="dialog"
-          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border-2 border-[var(--pf-brand-blue)] bg-[var(--pf-brand-blue-soft)] px-3 text-sm font-semibold text-[var(--pf-text)] transition hover:border-[var(--pf-brand-blue-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-brand-blue-hover)]"
-          onClick={installApp}
-          type="button"
-        >
-          <span className="flex items-center gap-2">
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4 text-[var(--pf-brand-blue-hover)]"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.8"
-              viewBox="0 0 24 24"
+        <div className="group/install relative">
+          <button
+            aria-describedby={isDesktop ? installHintId : undefined}
+            aria-disabled={isDesktop || undefined}
+            aria-haspopup={platform ? "dialog" : undefined}
+            className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-md border-2 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-brand-blue-hover)] ${isDesktop
+              ? "cursor-not-allowed border-[var(--pf-card-border)] bg-[var(--pf-navy-elevated)] text-[var(--pf-text-muted)]"
+              : "border-[var(--pf-brand-blue)] bg-[var(--pf-brand-blue-soft)] text-[var(--pf-text)] transition hover:border-[var(--pf-brand-blue-hover)]"}`}
+            onClick={platform ? installApp : undefined}
+            type="button"
+          >
+            <span className="flex items-center gap-2">
+              <svg
+                aria-hidden="true"
+                className={isDesktop ? "h-4 w-4" : "h-4 w-4 text-[var(--pf-brand-blue-hover)]"}
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" />
+              </svg>
+              Install app
+            </span>
+            {platform && <span aria-hidden="true" className="text-[var(--pf-brand-blue-hover)]">→</span>}
+          </button>
+          {isDesktop && (
+            <div
+              className="invisible absolute left-0 top-full z-10 pt-1 group-hover/install:visible group-focus-within/install:visible"
+              id={installHintId}
+              role="tooltip"
             >
-              <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" />
-            </svg>
-            Install app
-          </span>
-          <span aria-hidden="true" className="text-[var(--pf-brand-blue-hover)]">→</span>
-        </button>
+              <p className="rounded-md border border-[var(--pf-card-border)] bg-[var(--pf-navy-deep)] px-2 py-1 text-xs text-[var(--pf-text)] shadow-lg">
+                App can be installed on phone
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
-      <dialog
+      {platform && <dialog
         aria-labelledby="install-app-title"
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-xl border border-[var(--pf-card-border)] bg-[var(--pf-navy)] p-0 text-[var(--pf-text)] shadow-2xl backdrop:bg-[var(--pf-navy-deep)]/80"
         onClick={(event) => {
@@ -259,7 +277,7 @@ export function InstallAppButton({ canOpenFromLink }: { canOpenFromLink: boolean
             )}
           </div>
         </div>
-      </dialog>
+      </dialog>}
     </>
   );
 }

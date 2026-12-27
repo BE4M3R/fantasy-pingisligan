@@ -77,6 +77,9 @@ async function prepareProject(tempRoot, portBase) {
   const target = path.join(tempRoot, "supabase");
   await mkdir(target);
   await cp(path.join(projectRoot, "supabase", "migrations"), path.join(target, "migrations"), { recursive: true });
+  await cp(path.join(projectRoot, "supabase", "functions"), path.join(target, "functions"), { recursive: true,
+    filter: (entry) => !path.basename(entry).startsWith(".env"),
+  });
   let config = await readFile(path.join(projectRoot, "supabase", "config.toml"), "utf8");
   const projectId = `fpl-test-${randomBytes(5).toString("hex")}`;
   assert.match(config, /project_id = "fantasy-pingisligan"/);
@@ -105,6 +108,7 @@ export function localEnvironment(values, portBase, inherited = process.env) {
     TEST_APP_DIST_DIR: `.next-test-${portBase + 10}`,
     TEST_APP_TSCONFIG: `tsconfig.test-${portBase + 10}.json`,
     PLAYWRIGHT_TEST_ISOLATED: "1",
+    TEST_PUSH_NOTIFICATIONS_ENABLED: inherited.TEST_PUSH_NOTIFICATIONS_ENABLED === "true" ? "true" : "false",
   };
 }
 
@@ -117,7 +121,7 @@ function browserArgs(environment) {
     "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_SITE_URL", "TEST_APP_PORT", "TEST_APP_DIST_DIR",
     "TEST_APP_TSCONFIG",
-    "PLAYWRIGHT_TEST_ISOLATED",
+    "PLAYWRIGHT_TEST_ISOLATED", "TEST_PUSH_NOTIFICATIONS_ENABLED",
   ]) {
     assert.ok(environment[key], `Missing browser test environment variable: ${key}`);
     args.push("-e", key);
@@ -174,7 +178,7 @@ async function main() {
         compilerOptions: { incremental: false },
         include: ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts",
           `${testDistDir}/types/**/*.ts`, `${testDistDir}/dev/types/**/*.ts`],
-        exclude: ["node_modules", ".next"],
+        exclude: ["node_modules", ".next", "supabase/functions"],
       }));
     }
     if (comprehensive) {

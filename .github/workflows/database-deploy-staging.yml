@@ -6,6 +6,8 @@ on:
       - develop
     paths:
       - "supabase/migrations/**"
+      - "supabase/functions/push-delivery/**"
+      - "supabase/config.toml"
   workflow_dispatch:
 
 permissions:
@@ -61,3 +63,6 @@ jobs:
 
       - name: Show migration status
         run: supabase migration list
+
+      - name: Deploy push delivery to staging
+        run: supabase functions deploy push-delivery --project-ref "$SUPABASE_PROJECT_ID" --use-api

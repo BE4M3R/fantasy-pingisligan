@@ -62,14 +62,26 @@ function allows(job, context) {
 }
 
 for (const [target, branch] of [["production", "main"], ["staging", "develop"]]) {
-  test(`${target} migrations require the canonical branch, a deploy event and the existing enable flag`, async () => {
+  test(`${target} deployments require the canonical branch, a deploy event and the existing enable flag`, async () => {
     const workflow = await readWorkflow(`database-deploy-${target}.yml`);
     const job = workflow.jobs.migrate;
     assert.equal(job.environment, target);
     assert.deepEqual(workflow.permissions, { contents: "read" });
     assert.deepEqual(workflow.on.push.branches, [branch]);
-    assert.deepEqual(workflow.on.push.paths, ["supabase/migrations/**"]);
+    assert.deepEqual(workflow.on.push.paths, target === "staging"
+      ? ["supabase/migrations/**", "supabase/functions/push-delivery/**", "supabase/config.toml"]
+      : ["supabase/migrations/**"]);
     assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
+
+    const functionDeploy = job.steps.findIndex((step) => /supabase functions deploy/.test(step.run ?? ""));
+    if (target === "staging") {
+      const applyMigrations = job.steps.findIndex((step) => step.run === "supabase db push --yes");
+      assert.ok(applyMigrations >= 0 && functionDeploy > applyMigrations);
+      assert.equal(job.steps[functionDeploy].run,
+        'supabase functions deploy push-delivery --project-ref "$SUPABASE_PROJECT_ID" --use-api');
+    } else {
+      assert.equal(functionDeploy, -1);
+    }
 
     for (const repository of repositories) {
       for (const ref of refs) {

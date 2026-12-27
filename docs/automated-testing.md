@@ -294,7 +294,8 @@ Use the deployment that will be promoted for the remaining manual checks.
   menu steps. Install, check the launcher mask and confirm the Settings row is
   hidden in standalone mode. Check system Back and bottom tabs with gesture
   navigation.
-- [ ] **Desktop Chrome.** Confirm the dashboard Settings menu hides Install app.
+- [ ] **Desktop Chrome.** Confirm Settings hides Notifications and shows an inactive
+  Install app control. Check its phone-install hint on hover and keyboard focus.
   Inspect the icon mask in DevTools → Application → Manifest, install from
   Chrome's menu and launch from the app icon. Compare the dashboard and account
   flows with a normal browser tab.
@@ -308,6 +309,10 @@ Use the deployment that will be promoted for the remaining manual checks.
   local credentials, matching Playwright Docker image and separate Next output
   directory avoid touching your normal local data or dev session. Do not run
   fixture-backed suites concurrently against the same stack.
+- The phone Settings journey checks that Notifications is hidden by default.
+  Set `TEST_PUSH_NOTIFICATIONS_ENABLED=true` when running `npm run test:all`
+  to exercise the enabled menu and dialog on the disposable stack. The test
+  does not send notifications or use the developer’s VAPID key.
 - A direct `npm run test:e2e` uses the host browser and current local environment.
   Before launching, verify the effective Supabase URL (including shell overrides)
   matches the local stack shown by `npx supabase status`. Check only the URL;
