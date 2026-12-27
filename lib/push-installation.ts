@@ -2,6 +2,10 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 
+export function pushNotificationsEnabled() {
+  return process.env.PUSH_NOTIFICATIONS_ENABLED === "true";
+}
+
 const cookieName = "pf-push-installation";
 
 export async function getPushInstallation(create = false) {

@@ -1,6 +1,6 @@
 "use server";
 
-import { getPushInstallation } from "@/lib/push-installation";
+import { getPushInstallation, pushNotificationsEnabled } from "@/lib/push-installation";
 import { createClient, getClaims } from "@/lib/supabase/server";
 
 type Preferences = {
@@ -12,8 +12,12 @@ type Preferences = {
 
 type Subscription = { endpoint: string; keys?: Record<string, string> };
 
+function pushPublicKey() {
+  return pushNotificationsEnabled() ? process.env.PUSH_VAPID_PUBLIC_KEY?.trim() : null;
+}
+
 export async function getPushSettings() {
-  const publicKey = process.env.PUSH_VAPID_PUBLIC_KEY?.trim();
+  const publicKey = pushPublicKey();
   if (!publicKey) return { publicKey: null, preferences: null };
   if (!(await getClaims()).data?.claims.sub) throw new Error("Sign in to manage notifications.");
 
@@ -27,7 +31,7 @@ export async function getPushSettings() {
 }
 
 export async function savePushSubscription(subscription: Subscription, enroll: boolean) {
-  if (!process.env.PUSH_VAPID_PUBLIC_KEY || !(await getClaims()).data?.claims.sub) return false;
+  if (!pushPublicKey() || !(await getClaims()).data?.claims.sub) return false;
   const installation = await getPushInstallation(enroll);
   if (!installation || !subscription?.keys) return false;
 
@@ -47,6 +51,7 @@ export async function updatePushPreferences(request: {
   gameweekReminder?: boolean;
   gameweekStarted?: boolean;
 }) {
+  if (!pushNotificationsEnabled()) return false;
   const installation = await getPushInstallation();
   if (!installation) return false;
 
@@ -61,7 +66,7 @@ export async function updatePushPreferences(request: {
 }
 
 export async function queuePushTest() {
-  if (!process.env.PUSH_VAPID_PUBLIC_KEY) return "unavailable";
+  if (!pushPublicKey()) return "unavailable";
   const installation = await getPushInstallation();
   if (!installation) return "disabled";
 

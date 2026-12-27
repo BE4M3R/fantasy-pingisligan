@@ -9,6 +9,7 @@ import {
   assertBackupTarget, assertHostedUrl, assertLocalUrl, assertTarget,
   browserEnvironment, developmentEnvironment, importTarget,
 } from "../../scripts/environment.mjs";
+import { localEnvironment } from "../../scripts/run-local-tests.mjs";
 import { nextEnvironment } from "../../scripts/run-next.mjs";
 import { localSupabaseArgs } from "../../scripts/local-supabase.mjs";
 
@@ -116,6 +117,21 @@ test("import and cadence CLIs reject synthetic hosted mistakes before upstream n
   }
 });
 
+test("disposable browser checks use the test flag independently of the app setting", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "fpl-push-env-"));
+  try {
+    for (const enabled of [false, true]) {
+      const isolated = localEnvironment({
+        API_URL: "http://127.0.0.1:40001", ANON_KEY: "local-anon", SERVICE_ROLE_KEY: "local-service",
+      }, 40000, { TEST_PUSH_NOTIFICATIONS_ENABLED: String(enabled), PUSH_NOTIFICATIONS_ENABLED: String(!enabled) });
+      const browser = await browserEnvironment(isolated, root);
+      const { env } = await nextEnvironment("dev", [], browser, root);
+      assert.equal(env.PUSH_NOTIFICATIONS_ENABLED, String(enabled));
+      assert.equal(env.PUSH_VAPID_PUBLIC_KEY, "");
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("local Next refuses auto-loaded operator files before reading them; explicit staging uses only its public key", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "fpl-env-"));
   try {
@@ -123,7 +139,8 @@ test("local Next refuses auto-loaded operator files before reading them; explici
     await assert.rejects(nextEnvironment("build", [], {}, root), /refuses automatic env files/);
     await rm(path.join(root, ".env.production"));
     await writeFile(path.join(root, ".env.local"), Object.entries(local).map(([k, v]) => `${k}=${v}`).join("\n"));
-    const { env } = await nextEnvironment("build", [], { GH_TOKEN: "synthetic" }, root);
+    const { env } = await nextEnvironment("build", [], { GH_TOKEN: "synthetic", PUSH_NOTIFICATIONS_ENABLED: "true" }, root);
+    assert.equal(env.PUSH_NOTIFICATIONS_ENABLED, "false");
     assert.equal(env.NEXT_PUBLIC_SUPABASE_URL, local.NEXT_PUBLIC_SUPABASE_URL);
     assert.equal(env.GH_TOKEN, undefined);
     assert.equal(env.SUPABASE_SERVICE_ROLE_KEY, undefined);
@@ -138,9 +155,10 @@ test("local Next refuses auto-loaded operator files before reading them; explici
       assert.equal(result.env.SUPABASE_SERVICE_ROLE_KEY, undefined);
     }
     await assert.rejects(nextEnvironment("dev", ["../operator-checkout"], {}, root), /directory and target overrides/);
-    await writeFile(path.join(root, ".env.staging.local"), `SUPABASE_URL=${hosted}\nNEXT_PUBLIC_SUPABASE_URL=${hosted}\nNEXT_PUBLIC_SUPABASE_ANON_KEY=synthetic-public\nSTAGING_PROJECT_REF=syntheticproject\nSUPABASE_SERVICE_ROLE_KEY=synthetic-private\n`);
+    await writeFile(path.join(root, ".env.staging.local"), `SUPABASE_URL=${hosted}\nNEXT_PUBLIC_SUPABASE_URL=${hosted}\nNEXT_PUBLIC_SUPABASE_ANON_KEY=synthetic-public\nSTAGING_PROJECT_REF=syntheticproject\nSUPABASE_SERVICE_ROLE_KEY=synthetic-private\nPUSH_NOTIFICATIONS_ENABLED=true\n`);
     await writeFile(path.join(root, ".env.production"), "SUPABASE_SERVICE_ROLE_KEY=synthetic-never-load\n");
     const staging = await nextEnvironment("dev", ["--target", "staging"], {}, root);
+    assert.equal(staging.env.PUSH_NOTIFICATIONS_ENABLED, "true");
     assert.equal(staging.env.NEXT_PUBLIC_SUPABASE_URL, hosted);
     assert.equal(staging.env.SUPABASE_SERVICE_ROLE_KEY, undefined);
     await assert.rejects(nextEnvironment("build", ["--target", "staging"], {}, root), /requires dev/);
